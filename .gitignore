@@ -34,3 +34,35 @@ __pycache__/
 # OS junk
 .DS_Store
 Thumbs.db
+
+# TLS / certificates / keys
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+lutron_caseta-*.pem
+
+# Editor swap / backup files
+*.save
+*.swp
+*.swo
+*~
+.*.swp
+.*.swo
+
+# Local API caches that may include credentials
+solcast.json
+FLUME_TOKEN_FILE-*
+
+# HA backups (huge tar files — keep on USB/external storage)
+backups/
+*.tar
+*.tar.gz
+*.tar.xz
+Core_*.tar*
+Automatic_backup_*.tar*
+
+# HACS-managed custom integrations
+custom_components/

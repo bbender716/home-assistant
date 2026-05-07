@@ -1,0 +1,241 @@
+views:
+  - type: sections
+    title: Garden & Outdoor
+    path: garden-outdoor
+    icon: mdi:flower-outline
+    sections:
+
+      # ── Quick-glance chips ────────────────────────────────────────────────
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:mushroom-chips-card
+            alignment: center
+            chips:
+              - type: weather
+                entity: weather.forecast_home
+                show_temperature: true
+                show_conditions: true
+              - type: template
+                icon: mdi:water
+                icon_color: >
+                  {% set watering = namespace(active=false) %}
+                  {% for state in states.valve %}
+                    {% if state.state == 'open' %}{% set watering.active = true %}{% endif %}
+                  {% endfor %}
+                  {{ 'blue' if watering.active else 'grey' }}
+                content: >
+                  {% set watering = namespace(active=false) %}
+                  {% for state in states.valve %}
+                    {% if state.state == 'open' %}{% set watering.active = true %}{% endif %}
+                  {% endfor %}
+                  {{ 'Watering' if watering.active else 'Irrigation off' }}
+              - type: template
+                icon: mdi:bird
+                icon_color: >
+                  {% if states('sensor.bird_buddy_feeder_state') in ['taking_postcards','ready_to_stream'] %}green{% else %}grey{% endif %}
+                content: >
+                  {{ states('sensor.bird_buddy_feeder_state') | replace('_', ' ') | title }}
+                # verify: sensor.bird_buddy_feeder_state or sensor.<your_feeder_name>_feeder_state
+
+      # ── Weather summary ───────────────────────────────────────────────────
+      - type: grid
+        column_span: 2
+        title: Weather
+        cards:
+          - type: weather-forecast
+            entity: weather.forecast_home
+            forecast_type: daily
+            show_current: true
+
+      # ── Sun info ──────────────────────────────────────────────────────────
+      - type: grid
+        title: Sun
+        cards:
+          - type: custom:mushroom-template-card
+            primary: Sunrise
+            secondary: >
+              {{ as_timestamp(state_attr('sun.sun','next_rising')) | timestamp_custom('%-I:%M %p') }}
+            icon: mdi:weather-sunset-up
+            icon_color: yellow
+            tap_action:
+              action: more-info
+            entity: sun.sun
+
+          - type: custom:mushroom-template-card
+            primary: Sunset
+            secondary: >
+              {{ as_timestamp(state_attr('sun.sun','next_setting')) | timestamp_custom('%-I:%M %p') }}
+            icon: mdi:weather-sunset-down
+            icon_color: orange
+            tap_action:
+              action: more-info
+            entity: sun.sun
+
+          - type: custom:mushroom-template-card
+            primary: Solar Elevation
+            secondary: >
+              {{ state_attr('sun.sun', 'elevation') | round(1) }}°
+            icon: >
+              {% if state_attr('sun.sun', 'elevation') | float(0) > 0 %}mdi:white-balance-sunny{% else %}mdi:moon-waning-crescent{% endif %}
+            icon_color: >
+              {% if state_attr('sun.sun', 'elevation') | float(0) > 0 %}amber{% else %}indigo{% endif %}
+            tap_action:
+              action: more-info
+            entity: sun.sun
+
+      # ── PWS conditions ────────────────────────────────────────────────────
+      - type: grid
+        title: Personal Weather Station
+        cards:
+          - type: custom:mushroom-template-card
+            primary: Temperature
+            secondary: "{{ states('sensor.wundergroundpws_temp') | round(1) }}°F"
+            icon: mdi:thermometer
+            icon_color: orange
+            tap_action:
+              action: more-info
+            entity: sensor.wundergroundpws_temp
+
+          - type: custom:mushroom-template-card
+            primary: Humidity
+            secondary: "{{ states('sensor.wundergroundpws_humidity') | round(0) }}%"
+            icon: mdi:water-percent
+            icon_color: blue
+            tap_action:
+              action: more-info
+            entity: sensor.wundergroundpws_humidity
+
+          - type: custom:mushroom-template-card
+            primary: UV Index
+            secondary: "{{ states('sensor.wundergroundpws_uv') }}"
+            icon: mdi:sun-wireless-outline
+            icon_color: >
+              {% set uv = states('sensor.wundergroundpws_uv') | float(0) %}
+              {% if uv >= 8 %}red{% elif uv >= 6 %}orange{% elif uv >= 3 %}yellow{% else %}green{% endif %}
+            tap_action:
+              action: more-info
+            entity: sensor.wundergroundpws_uv
+
+          - type: custom:mushroom-template-card
+            primary: Wind
+            secondary: "{{ states('sensor.wundergroundpws_winddir') }}° direction"
+            icon: mdi:weather-windy
+            icon_color: teal
+            tap_action:
+              action: more-info
+            entity: sensor.wundergroundpws_winddir
+
+      # ── LinkTap irrigation ────────────────────────────────────────────────
+      # Entity IDs for your tap names — verify in Developer Tools > States
+      # filtering by "valve.linktap_" or "binary_sensor.linktap_"
+      - type: grid
+        title: Irrigation
+        cards:
+          - type: custom:mushroom-template-card
+            primary: "{{ state_attr('valve.linktap_tap_1', 'friendly_name') | default('Zone 1') }}"
+            secondary: >
+              {% if is_state('valve.linktap_tap_1', 'open') %}Watering{% else %}Closed{% endif %}
+              {% if is_state('binary_sensor.linktap_tap_1_is_watering', 'on') %} — active{% endif %}
+            icon: mdi:sprinkler-variant
+            icon_color: >
+              {{ 'blue' if is_state('valve.linktap_tap_1', 'open') else 'grey' }}
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+            entity: valve.linktap_tap_1
+            # verify: valve.linktap_<tap_name>
+
+          - type: custom:mushroom-template-card
+            primary: Leak / Clog Alert
+            secondary: >
+              {% if is_state('binary_sensor.linktap_tap_1_is_leak', 'on') %}⚠ Leak detected
+              {% elif is_state('binary_sensor.linktap_tap_1_is_clog', 'on') %}⚠ Clog detected
+              {% else %}No alerts{% endif %}
+            icon: >
+              {% if is_state('binary_sensor.linktap_tap_1_is_leak', 'on') or is_state('binary_sensor.linktap_tap_1_is_clog', 'on') %}mdi:alert{% else %}mdi:check-circle{% endif %}
+            icon_color: >
+              {% if is_state('binary_sensor.linktap_tap_1_is_leak', 'on') or is_state('binary_sensor.linktap_tap_1_is_clog', 'on') %}red{% else %}green{% endif %}
+            tap_action:
+              action: more-info
+            entity: binary_sensor.linktap_tap_1_is_leak
+
+          - type: custom:mushroom-template-card
+            primary: RF Link
+            secondary: >
+              {{ 'Linked' if is_state('binary_sensor.linktap_tap_1_is_linked', 'on') else 'Not linked' }}
+            icon: mdi:signal-variant
+            icon_color: >
+              {{ 'green' if is_state('binary_sensor.linktap_tap_1_is_linked', 'on') else 'red' }}
+            tap_action:
+              action: more-info
+            entity: binary_sensor.linktap_tap_1_is_linked
+
+      # ── Bird Buddy ────────────────────────────────────────────────────────
+      # verify entity prefix: sensor.bird_buddy_* or sensor.<feeder_name>_*
+      - type: grid
+        title: Bird Buddy
+        cards:
+          - type: custom:mushroom-template-card
+            primary: Feeder State
+            secondary: >
+              {{ states('sensor.bird_buddy_feeder_state') | replace('_', ' ') | title }}
+            icon: mdi:bird
+            icon_color: >
+              {% set s = states('sensor.bird_buddy_feeder_state') %}
+              {% if s in ['taking_postcards','ready_to_stream'] %}green
+              {% elif s == 'offline' %}red
+              {% else %}grey{% endif %}
+            tap_action:
+              action: more-info
+            entity: sensor.bird_buddy_feeder_state
+
+          - type: custom:mushroom-template-card
+            primary: Food Level
+            secondary: >
+              {{ states('sensor.bird_buddy_food_state') | replace('_', ' ') | title }}
+            icon: mdi:seed-outline
+            icon_color: >
+              {% set f = states('sensor.bird_buddy_food_state') %}
+              {% if f == 'low' %}red{% elif f == 'medium' %}orange{% else %}green{% endif %}
+            badge_icon: >
+              {% if states('sensor.bird_buddy_food_state') == 'low' %}mdi:alert{% endif %}
+            badge_color: red
+            tap_action:
+              action: more-info
+            entity: sensor.bird_buddy_food_state
+
+          - type: custom:mushroom-template-card
+            primary: Recent Visitor
+            secondary: >
+              {{ states('sensor.bird_buddy_recent_visitor') | default('No recent visitors') }}
+            icon: mdi:binoculars
+            icon_color: green
+            tap_action:
+              action: more-info
+            entity: sensor.bird_buddy_recent_visitor
+
+          - type: custom:mushroom-template-card
+            primary: Feeder Temp
+            secondary: >
+              {{ states('sensor.bird_buddy_temperature') | round(1) }}°F
+            icon: mdi:thermometer
+            icon_color: orange
+            tap_action:
+              action: more-info
+            entity: sensor.bird_buddy_temperature
+
+          - type: custom:mushroom-template-card
+            primary: Battery
+            secondary: >
+              {{ states('sensor.bird_buddy_battery') }}%
+            icon: >
+              {% set b = states('sensor.bird_buddy_battery') | int(0) %}
+              {% if b > 60 %}mdi:battery{% elif b > 30 %}mdi:battery-50{% else %}mdi:battery-low{% endif %}
+            icon_color: >
+              {% set b = states('sensor.bird_buddy_battery') | int(0) %}
+              {% if b > 60 %}green{% elif b > 30 %}orange{% else %}red{% endif %}
+            tap_action:
+              action: more-info
+            entity: sensor.bird_buddy_battery

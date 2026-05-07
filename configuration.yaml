@@ -1,0 +1,71 @@
+# Loads default set of integrations. Do not remove.
+default_config:
+
+lovelace:
+  dashboards:
+    energy-solar:
+      mode: yaml
+      title: Energy & Solar
+      icon: mdi:solar-power-variant
+      show_in_sidebar: true
+      filename: dashboards/energy_solar.yaml
+    environment-climate:
+      mode: yaml
+      title: Environment & Climate
+      icon: mdi:home-thermometer-outline
+      show_in_sidebar: true
+      filename: dashboards/environment_climate.yaml
+    network-security:
+      mode: yaml
+      title: Network & Security
+      icon: mdi:shield-check
+      show_in_sidebar: true
+      filename: dashboards/network_security.yaml
+    garden-outdoor:
+      mode: yaml
+      title: Garden & Outdoor
+      icon: mdi:flower-outline
+      show_in_sidebar: true
+      filename: dashboards/garden_outdoor.yaml
+
+# Uncomment this if you are using SSL/TLS, running in Docker container, etc.
+#http:
+ #ssl_certificate: /config/bbender716_ddns_net.pem
+ #ssl_key: /config/myserver.key
+
+# Load frontend themes from the themes folder
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+mqtt:
+  sensor:
+    - name: Zigbee2mqtt Networkmap
+      # if you change base_topic of Zigbee2mqtt, change state_topic accordingly
+      state_topic: zigbee2mqtt/bridge/response/networkmap
+      value_template: >-
+        {{ now().strftime('%Y-%m-%d %H:%M:%S') }}
+      # again, if you change base_topic of Zigbee2mqtt, change json_attributes_topic accordingly
+      json_attributes_topic: zigbee2mqtt/bridge/response/networkmap
+      json_attributes_template: "{{ value_json.data.value | tojson }}"
+
+notify_events:
+  token: __3l2feumiaylmh6lle4ktimjp_h4_w-
+
+
+# GAS PRICE SENSOR
+multiscrape:
+  - name: Gas Price Scraper
+    resource: https://www.citizensutilityboard.org/gas/
+    scan_interval: 3600
+
+    # Sensor configuration
+    sensor:
+      - unique_id: gas_price_monthly
+        name: Nicor Gas Price
+        select: ".vc_cta3-content > p:nth-child(4)" # CSS selector to target the desired paragraph
+        unit_of_measurement: "cents/therm"
+        value_template: '{{ value.split("Nicor Gas–")[1].split(" cents")[0] }}'  #Template to extract the value

@@ -1,0 +1,261 @@
+- id: '1701058543231'
+  alias: Auto Backup
+  description: Auto Backup if HA
+  trigger:
+  - platform: time
+    at: 02:00:00
+  condition: []
+  action:
+  - service: auto_backup.backup
+    data:
+      compressed: true
+      keep_days: 2
+      download_path:
+      - /backup
+  mode: single
+- id: '1701399557423'
+  alias: Snowman Lights On
+  description: Turn on Snowman before sunset but after we go to bed.
+  trigger:
+  - platform: sun
+    event: sunset
+    offset: '-00 : 30 : 00'
+  condition: []
+  action:
+  - type: turn_on
+    device_id: a1d7c28523bd28ac82d509c3fdaa3af4
+    entity_id: 5f74cc1f05b167120664167cc3b8541f
+    domain: switch
+  mode: single
+- id: '1701400016583'
+  alias: Snowman Turn Off
+  description: ''
+  trigger:
+  - platform: sun
+    event: sunset
+    offset: '+08 : 00 : 00'
+  condition: []
+  action:
+  - type: turn_off
+    device_id: a1d7c28523bd28ac82d509c3fdaa3af4
+    entity_id: 5f74cc1f05b167120664167cc3b8541f
+    domain: switch
+  mode: single
+- id: '1701406112709'
+  alias: Solcast update
+  description: ''
+  trigger:
+  - platform: template
+    value_template: "{% set nr = as_datetime(state_attr('sun.sun','next_rising'))
+      | as_local %} {% set ns = as_datetime(state_attr('sun.sun','next_setting'))
+      | as_local %} {% set api_request_limit = 10 %} {% if nr > ns %}\n  {% set nr
+      = nr - timedelta(hours = 24) %} \n{% endif %} {% set hours_difference = (ns
+      - nr) %} {% set interval_hours = hours_difference / api_request_limit %} {%
+      set ns = namespace(match = false) %} {% for i in range(api_request_limit) %}\n
+      \ {% set start_time = nr + (i * interval_hours) %}\n  {% if ((start_time - timedelta(seconds=30))
+      <= now()) and (now() <= (start_time + timedelta(seconds=30))) %}\n    {% set
+      ns.match = true %}\n  {% endif %}\n{% endfor %} {{ ns.match }}"
+  condition:
+  - condition: sun
+    before: sunset
+    after: sunrise
+  action:
+  - service: solcast_solar.update_forecasts
+    data: {}
+  mode: single
+- id: '1701463581864'
+  alias: Blakely Sound Auto Off
+  description: ''
+  triggers:
+  - at: 09:30:00
+    trigger: time
+  - at: '17:00:00'
+    trigger: time
+  conditions: []
+  actions:
+  - type: turn_off
+    device_id: 876f80c0fac49d716488643b5edeff3e
+    entity_id: c5663337a851b412cf025e98e1fa52b3
+    domain: switch
+  mode: single
+- id: '1701463995997'
+  alias: Blakely Sound Auto On
+  description: ''
+  triggers:
+  - at: '18:30:00'
+    trigger: time
+  conditions: []
+  actions:
+  - type: turn_on
+    device_id: 876f80c0fac49d716488643b5edeff3e
+    entity_id: c5663337a851b412cf025e98e1fa52b3
+    domain: switch
+  mode: single
+- id: '1701533008158'
+  alias: Turn off Interior Lights
+  description: ''
+  triggers:
+  - trigger: sun
+    event: sunset
+    offset: '7:00:00'
+  conditions: []
+  actions:
+  - type: turn_off
+    device_id: 2c0bea0a0506b0fdb8747b15bf2318ca
+    entity_id: 32627ca51bcc771c4834d2196fb33e72
+    domain: switch
+  - type: turn_off
+    device_id: 79ed2003c41d5c26cba366698124b95e
+    entity_id: a707a64d84f7aa9beae48adfe3a7559e
+    domain: switch
+  - type: turn_off
+    device_id: f878fc1fe691ac31a7e0236fcda49b47
+    entity_id: 6ec305362787c5fc8b5d9f8bc57eaea6
+    domain: switch
+  mode: single
+- id: '1701534684113'
+  alias: Sunset Lights Auto On
+  description: ''
+  triggers:
+  - event: sunset
+    offset: '-00 : 30 : 00'
+    trigger: sun
+  conditions: []
+  actions:
+  - type: turn_on
+    device_id: 60673ae4d8ef8c61c705fac8fffcb842
+    entity_id: 9e4d67fc47e4eb8e2c6ab856f28765d4
+    domain: light
+  - type: turn_on
+    device_id: 2c0bea0a0506b0fdb8747b15bf2318ca
+    entity_id: 32627ca51bcc771c4834d2196fb33e72
+    domain: switch
+  - type: turn_on
+    device_id: 79ed2003c41d5c26cba366698124b95e
+    entity_id: a707a64d84f7aa9beae48adfe3a7559e
+    domain: switch
+  - type: turn_on
+    device_id: f878fc1fe691ac31a7e0236fcda49b47
+    entity_id: 6ec305362787c5fc8b5d9f8bc57eaea6
+    domain: switch
+  - type: turn_on
+    device_id: e6a98dda7904a5d0bf8897f32d87b990
+    entity_id: 53d8247c374e4e130a2fb98224f9b94f
+    domain: light
+  mode: single
+- id: '1701710570151'
+  alias: Weekend Blakely Sound Nap On
+  description: ''
+  triggers:
+  - at: '12:30:00'
+    trigger: time
+  conditions:
+  - condition: time
+    after: '12:29:00'
+    before: '17:01:00'
+    weekday:
+    - sun
+    - mon
+    - tue
+    - wed
+    - thu
+    - fri
+    - sat
+  - type: is_off
+    condition: device
+    device_id: 93dfa1f32fb48c9bb05efa65f6c3c66f
+    entity_id: 42e563c25eb332cac184d2faf8aaa964
+    domain: binary_sensor
+  actions:
+  - type: turn_on
+    device_id: 876f80c0fac49d716488643b5edeff3e
+    entity_id: c5663337a851b412cf025e98e1fa52b3
+    domain: switch
+  mode: single
+- id: '1735099772803'
+  alias: Low battery level detection & notification for all battery sensors
+  description: ''
+  use_blueprint:
+    path: sbyx/low-battery-level-detection-notification-for-all-battery-sensors.yaml
+    input:
+      actions:
+      - action: notify.mobile_app_pixel_8_pro
+        metadata: {}
+        data:
+          data:
+            message: The battery of the sensor(s) {{sensors}} is low.
+- id: '1735100469289'
+  alias: Washing Machine Notification
+  description: ''
+  use_blueprint:
+    path: sbyx/notify-or-do-something-when-an-appliance-like-a-dishwasher-or-washing-machine-finishes.yaml
+    input:
+      power_sensor: sensor.washing_machine_z_electric_consumption_w
+      starting_threshold: 99
+      finishing_threshold: 3
+      actions:
+      - action: notify.mobile_app_pixel_8_pro
+        metadata: {}
+        data:
+          message: Washing Machine is finished.
+      pre_actions: []
+- id: '1755182585972'
+  alias: Attic Temp High
+  description: ''
+  triggers:
+  - trigger: numeric_state
+    entity_id:
+    - sensor.temperature_humidity_attic_air_temperature
+    above: 130
+  conditions: []
+  actions:
+  - action: notify.bbender716_gmail_com
+    metadata: {}
+    data:
+      message: Attic temp over 130!
+      title: Attic temp over 130!
+  - action: notify.mobile_app_pixel_8_pro
+    metadata: {}
+    data:
+      message: Attic temp over 130!
+      title: Attic temp over 130!
+  mode: single
+- id: '1755182703119'
+  alias: Crawlspace Humidity High
+  description: ''
+  triggers:
+  - trigger: numeric_state
+    entity_id:
+    - sensor.temperature_humidity_crawlspace_humidity
+    above: 65
+  conditions: []
+  actions:
+  - action: notify.bbender716_gmail_com
+    metadata: {}
+    data:
+      message: Crawl humidity over 65!
+      title: Crawl humidity over 65!
+  - action: notify.mobile_app_pixel_8_pro
+    metadata: {}
+    data:
+      message: Crawl humidity over 65!
+      title: Crawl humidity over 65!
+  mode: single
+- id: '1774895703869'
+  alias: Front Lights Off
+  description: ''
+  triggers:
+  - event: sunrise
+    offset: 0
+    trigger: sun
+  conditions: []
+  actions:
+  - type: turn_off
+    device_id: e6a98dda7904a5d0bf8897f32d87b990
+    entity_id: 53d8247c374e4e130a2fb98224f9b94f
+    domain: light
+  - type: turn_off
+    device_id: 60673ae4d8ef8c61c705fac8fffcb842
+    entity_id: 9e4d67fc47e4eb8e2c6ab856f28765d4
+    domain: light
+  mode: single

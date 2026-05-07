@@ -1,0 +1,221 @@
+views:
+  - type: sections
+    title: Energy & Solar
+    path: energy-solar
+    icon: mdi:solar-power-variant
+    sections:
+
+      # ── Quick-glance chips ────────────────────────────────────────────────
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:mushroom-chips-card
+            alignment: center
+            chips:
+              - type: template
+                icon: mdi:solar-power-variant
+                icon_color: amber
+                content: >
+                  {{ states('sensor.solcast_pv_forecast_power_now') | int(0) }} W now
+              - type: template
+                icon: mdi:white-balance-sunny
+                icon_color: yellow
+                content: >
+                  {{ states('sensor.solcast_pv_forecast_total_kwh_forecast_today') | round(1) }} kWh today
+              - type: template
+                icon: mdi:washing-machine
+                icon_color: >
+                  {% if states('sensor.washing_machine_z_electric_consumption_w') | float(0) > 5 %}blue{% else %}disabled{% endif %}
+                content: >
+                  {% set w = states('sensor.washing_machine_z_electric_consumption_w') | float(0) %}
+                  {% if w > 5 %}{{ w | int }} W{% else %}Idle{% endif %}
+              - type: template
+                icon: mdi:gas-burner
+                icon_color: deep-orange
+                content: >
+                  {{ states('sensor.nicor_gas_price') }} ¢/therm
+
+      # ── Solar forecast ────────────────────────────────────────────────────
+      - type: grid
+        title: Solar Forecast
+        cards:
+          - type: custom:mushroom-template-card
+            primary: Today
+            secondary: >
+              {{ states('sensor.solcast_pv_forecast_total_kwh_forecast_today') | round(2) }} kWh
+            icon: mdi:calendar-today
+            icon_color: amber
+            badge_icon: mdi:trending-up
+            badge_color: green
+            tap_action:
+              action: more-info
+            entity: sensor.solcast_pv_forecast_total_kwh_forecast_today
+
+          - type: custom:mushroom-template-card
+            primary: Remaining Today
+            secondary: >
+              {{ states('sensor.solcast_pv_forecast_get_remaining_today') | round(2) }} kWh
+            icon: mdi:progress-clock
+            icon_color: yellow
+            tap_action:
+              action: more-info
+            entity: sensor.solcast_pv_forecast_get_remaining_today
+
+          - type: custom:mushroom-template-card
+            primary: This Hour
+            secondary: >
+              {{ states('sensor.solcast_pv_forecast_forecast_this_hour') | round(0) }} W
+            icon: mdi:clock-outline
+            icon_color: orange
+            tap_action:
+              action: more-info
+            entity: sensor.solcast_pv_forecast_forecast_this_hour
+
+          - type: custom:mushroom-template-card
+            primary: Next Hour
+            secondary: >
+              {{ states('sensor.solcast_pv_forecast_forecast_next_hour') | round(0) }} W
+            icon: mdi:clock-fast
+            icon_color: orange
+            tap_action:
+              action: more-info
+            entity: sensor.solcast_pv_forecast_forecast_next_hour
+
+          - type: custom:mushroom-template-card
+            primary: Peak Today
+            secondary: >
+              {{ states('sensor.solcast_pv_forecast_peak_w_today') | int(0) }} W
+              @ {{ states('sensor.solcast_pv_forecast_peak_w_time_today') | as_datetime | as_local | strftime('%-I:%M %p') }}
+            icon: mdi:arrow-up-bold
+            icon_color: red
+            tap_action:
+              action: more-info
+            entity: sensor.solcast_pv_forecast_peak_w_today
+
+          - type: custom:mushroom-template-card
+            primary: Tomorrow
+            secondary: >
+              {{ states('sensor.solcast_pv_forecast_total_kwh_forecast_tomorrow') | round(2) }} kWh
+              (peak {{ states('sensor.solcast_pv_forecast_peak_w_tomorrow') | int(0) }} W)
+            icon: mdi:calendar-arrow-right
+            icon_color: light-blue
+            tap_action:
+              action: more-info
+            entity: sensor.solcast_pv_forecast_total_kwh_forecast_tomorrow
+
+      # ── 7-day bar chart ───────────────────────────────────────────────────
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: 7-Day Solar Forecast (kWh)
+              show_states: false
+            chart_type: bar
+            apex_config:
+              chart:
+                height: 200
+              plotOptions:
+                bar:
+                  borderRadius: 4
+                  columnWidth: 60%
+              dataLabels:
+                enabled: true
+                formatter: |
+                  EVAL:function(val) { return val ? val.toFixed(1) : ''; }
+              colors:
+                - "#f59e0b"
+            series:
+              - entity: sensor.solcast_pv_forecast_total_kwh_forecast_today
+                name: Today
+                type: column
+              - entity: sensor.solcast_pv_forecast_total_kwh_forecast_tomorrow
+                name: D+1
+                type: column
+              - entity: sensor.solcast_pv_forecast_total_kwh_forecast_d3
+                name: D+2
+                type: column
+              - entity: sensor.solcast_pv_forecast_total_kwh_forecast_d4
+                name: D+3
+                type: column
+              - entity: sensor.solcast_pv_forecast_total_kwh_forecast_d5
+                name: D+4
+                type: column
+              - entity: sensor.solcast_pv_forecast_total_kwh_forecast_d6
+                name: D+5
+                type: column
+              - entity: sensor.solcast_pv_forecast_total_kwh_forecast_d7
+                name: D+6
+                type: column
+
+      # ── Washing machine ───────────────────────────────────────────────────
+      - type: grid
+        title: Washing Machine
+        cards:
+          - type: custom:mushroom-template-card
+            primary: Washing Machine
+            secondary: >
+              {% set w = states('sensor.washing_machine_z_electric_consumption_w') | float(0) %}
+              {% if w > 200 %}Washing — {{ w | int }} W
+              {% elif w > 5 %}Spinning / Heating — {{ w | int }} W
+              {% else %}Idle{% endif %}
+            icon: mdi:washing-machine
+            icon_color: >
+              {% set w = states('sensor.washing_machine_z_electric_consumption_w') | float(0) %}
+              {% if w > 5 %}blue{% else %}grey{% endif %}
+            badge_icon: >
+              {% if states('sensor.washing_machine_z_electric_consumption_w') | float(0) > 5 %}mdi:play-circle{% endif %}
+            badge_color: blue
+            tap_action:
+              action: more-info
+            entity: sensor.washing_machine_z_electric_consumption_w
+
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Washing Machine — Last 3 Hours
+            graph_span: 3h
+            series:
+              - entity: sensor.washing_machine_z_electric_consumption_w
+                name: Watts
+                stroke_width: 2
+                fill_raw: zero
+                color: "#3b82f6"
+                area_opacity: 0.15
+
+      # ── Gas price ─────────────────────────────────────────────────────────
+      - type: grid
+        title: Gas Price
+        cards:
+          - type: custom:mushroom-entity-card
+            entity: sensor.nicor_gas_price
+            name: Nicor Gas Rate
+            icon: mdi:gas-burner
+            icon_color: deep-orange
+            secondary_info: last-changed
+            tap_action:
+              action: more-info
+
+      # ── Solcast API usage ─────────────────────────────────────────────────
+      - type: grid
+        title: Solcast API
+        cards:
+          - type: custom:mushroom-template-card
+            primary: API Calls Today
+            secondary: >
+              {{ states('sensor.solcast_pv_forecast_api_counter') }} /
+              {{ states('sensor.solcast_pv_forecast_api_limit') }}
+            icon: mdi:api
+            icon_color: >
+              {% set used = states('sensor.solcast_pv_forecast_api_counter') | int(0) %}
+              {% set limit = states('sensor.solcast_pv_forecast_api_limit') | int(10) %}
+              {% if used >= limit %}red
+              {% elif used >= limit * 0.7 %}orange
+              {% else %}green{% endif %}
+            tap_action:
+              action: more-info
+            entity: sensor.solcast_pv_forecast_api_counter

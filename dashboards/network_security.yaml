@@ -1,0 +1,219 @@
+views:
+  - type: sections
+    title: Network & Security
+    path: network-security
+    icon: mdi:shield-check
+    sections:
+
+      # ── Quick-glance chips ────────────────────────────────────────────────
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:mushroom-chips-card
+            alignment: center
+            chips:
+              - type: entity
+                entity: switch.pi_hole
+                # verify: switch.pi_hole or switch.pi_hole_<name>
+                icon_color: green
+              - type: template
+                icon: mdi:shield-off-outline
+                icon_color: >
+                  {% set pct = states('sensor.pi_hole_ads_percentage_blocked_today') | float(0) %}
+                  {% if pct > 20 %}green{% elif pct > 10 %}yellow{% else %}orange{% endif %}
+                content: >
+                  {{ states('sensor.pi_hole_ads_percentage_blocked_today') | round(1) }}% blocked
+              - type: template
+                icon: mdi:devices
+                icon_color: blue
+                content: >
+                  {{ states('sensor.pi_hole_seen_clients') }} clients
+              - type: template
+                icon: mdi:router-wireless
+                icon_color: teal
+                content: WAN up
+                # consider wiring to a binary_sensor from asusrouter
+
+      # ── Pi-hole stats ─────────────────────────────────────────────────────
+      - type: grid
+        title: Pi-hole
+        cards:
+          - type: custom:mushroom-entity-card
+            entity: switch.pi_hole
+            name: Pi-hole
+            icon: mdi:shield-check
+            icon_color: green
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+
+          - type: custom:mushroom-template-card
+            primary: Ads Blocked Today
+            secondary: "{{ states('sensor.pi_hole_ads_blocked_today') | int(0) | string | replace('000', 'k') }}"
+            icon: mdi:block-helper
+            icon_color: red
+            tap_action:
+              action: more-info
+            entity: sensor.pi_hole_ads_blocked_today
+
+          - type: custom:mushroom-template-card
+            primary: Block Rate
+            secondary: "{{ states('sensor.pi_hole_ads_percentage_blocked_today') | round(1) }}%"
+            icon: mdi:percent
+            icon_color: >
+              {% set pct = states('sensor.pi_hole_ads_percentage_blocked_today') | float(0) %}
+              {% if pct > 20 %}green{% elif pct > 10 %}yellow{% else %}orange{% endif %}
+            tap_action:
+              action: more-info
+            entity: sensor.pi_hole_ads_percentage_blocked_today
+
+          - type: custom:mushroom-template-card
+            primary: DNS Queries Today
+            secondary: "{{ states('sensor.pi_hole_dns_queries_today') | int(0) }}"
+            icon: mdi:dns
+            icon_color: blue
+            tap_action:
+              action: more-info
+            entity: sensor.pi_hole_dns_queries_today
+
+          - type: custom:mushroom-template-card
+            primary: Queries Cached
+            secondary: "{{ states('sensor.pi_hole_dns_queries_cached') | int(0) }}"
+            icon: mdi:database-check
+            icon_color: teal
+            tap_action:
+              action: more-info
+            entity: sensor.pi_hole_dns_queries_cached
+
+          - type: custom:mushroom-template-card
+            primary: Queries Forwarded
+            secondary: "{{ states('sensor.pi_hole_dns_queries_forwarded') | int(0) }}"
+            icon: mdi:transfer-right
+            icon_color: purple
+            tap_action:
+              action: more-info
+            entity: sensor.pi_hole_dns_queries_forwarded
+
+          - type: custom:mushroom-template-card
+            primary: Domains Blocked
+            secondary: "{{ states('sensor.pi_hole_domains_blocked') | int(0) }}"
+            icon: mdi:format-list-bulleted-square
+            icon_color: grey
+            tap_action:
+              action: more-info
+            entity: sensor.pi_hole_domains_blocked
+
+          - type: custom:mushroom-template-card
+            primary: Memory Use
+            secondary: "{{ states('sensor.pi_hole_memory_use') | round(1) }}%"
+            icon: mdi:memory
+            icon_color: >
+              {% set m = states('sensor.pi_hole_memory_use') | float(0) %}
+              {% if m > 80 %}red{% elif m > 60 %}orange{% else %}green{% endif %}
+            tap_action:
+              action: more-info
+            entity: sensor.pi_hole_memory_use
+
+      # ── Pi-hole query breakdown chart ─────────────────────────────────────
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Pi-hole — Queries vs Blocked (24h)
+            graph_span: 24h
+            series:
+              - entity: sensor.pi_hole_dns_queries_today
+                name: Total Queries
+                stroke_width: 2
+                color: "#3b82f6"
+              - entity: sensor.pi_hole_ads_blocked_today
+                name: Blocked
+                stroke_width: 2
+                color: "#ef4444"
+                fill_raw: zero
+                area_opacity: 0.1
+
+      # ── ASUS Router ───────────────────────────────────────────────────────
+      # Entity IDs depend on your router's name — verify in Developer Tools > States
+      # filtering by "sensor.asuswrt_" or "sensor.asus_"
+      - type: grid
+        title: Router
+        cards:
+          - type: custom:mushroom-template-card
+            primary: Connected Devices
+            secondary: >
+              {{ states('sensor.asuswrt_devices_connected') }} active
+            icon: mdi:devices
+            icon_color: teal
+            tap_action:
+              action: more-info
+            entity: sensor.asuswrt_devices_connected
+            # verify entity ID — common patterns:
+            #   sensor.asuswrt_devices_connected
+            #   sensor.asus_<router_name>_connected_devices
+
+          - type: custom:mushroom-template-card
+            primary: Download Speed
+            secondary: >
+              {{ states('sensor.asuswrt_download_speed') | round(1) }} Mbps
+            icon: mdi:download-network
+            icon_color: green
+            tap_action:
+              action: more-info
+            entity: sensor.asuswrt_download_speed
+
+          - type: custom:mushroom-template-card
+            primary: Upload Speed
+            secondary: >
+              {{ states('sensor.asuswrt_upload_speed') | round(1) }} Mbps
+            icon: mdi:upload-network
+            icon_color: blue
+            tap_action:
+              action: more-info
+            entity: sensor.asuswrt_upload_speed
+
+          - type: custom:mushroom-template-card
+            primary: DHCP Leases
+            secondary: "{{ states('sensor.pi_hole_dhcp_leases') }}"
+            icon: mdi:ip-network-outline
+            icon_color: indigo
+            tap_action:
+              action: more-info
+            entity: sensor.pi_hole_dhcp_leases
+
+      # ── Network speed history ─────────────────────────────────────────────
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Network Speed — Last 4 Hours
+            graph_span: 4h
+            series:
+              - entity: sensor.asuswrt_download_speed
+                name: Download (Mbps)
+                stroke_width: 2
+                color: "#10b981"
+              - entity: sensor.asuswrt_upload_speed
+                name: Upload (Mbps)
+                stroke_width: 2
+                color: "#6366f1"
+
+      # ── Zigbee network ────────────────────────────────────────────────────
+      - type: grid
+        title: Zigbee
+        cards:
+          - type: custom:mushroom-template-card
+            primary: Zigbee Network Map
+            secondary: >
+              Last updated: {{ states('sensor.zigbee2mqtt_networkmap') }}
+            icon: mdi:zigbee
+            icon_color: teal
+            tap_action:
+              action: url
+              url_path: /local/community/zigbee2mqtt-networkmap/map.html
+            entity: sensor.zigbee2mqtt_networkmap
