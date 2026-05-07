@@ -53,7 +53,7 @@ mqtt:
       json_attributes_template: "{{ value_json.data.value | tojson }}"
 
 notify_events:
-  token: __3l2feumiaylmh6lle4ktimjp_h4_w-
+  token: !secret notify_events_token
 
 
 # GAS PRICE SENSOR
