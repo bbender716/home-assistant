@@ -65,4 +65,3 @@ Core_*.tar*
 Automatic_backup_*.tar*
 
 # HACS-managed custom integrations
-custom_components/
