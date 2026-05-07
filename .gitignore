@@ -1,0 +1,36 @@
+# Secrets and credentials
+secrets.yaml
+.cloud/
+
+# Storage — auth tokens, encryption keys, integration credentials
+.storage/
+
+# Databases
+*.db
+*.db-*
+home-assistant_v2.db*
+
+# Logs
+*.log
+*.log.*
+home-assistant.log*
+OZW_Log.txt
+
+# Runtime / generated
+.HA_VERSION
+.uuid
+deps/
+tts/
+www/community/
+
+# Device / network specific
+known_devices.yaml
+ip_bans.yaml
+
+# Python
+__pycache__/
+*.pyc
+
+# OS junk
+.DS_Store
+Thumbs.db
